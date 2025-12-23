@@ -1,0 +1,63 @@
+./game.py:41:   # TODO: Maybe move everything in init() into the constructor
+./game.py:118:         # TODO: Perhaps handle this using events instead
+./game.py:175:      # TODO: The logic for moving along a pre-determined path should really be handled inside the Unit class
+./game.py:176:      # TODO: Add more convenient functions for converting between map pixels and pathfinding nodes
+./pathfinding.py:95:   # TODO: Move these two into Node, and pass pixels_per_node as a paremeter,
+./pathfinding.py:112:   # TODO: Has similar logic to get_pos_from_node, I should use get_pos_from_node here
+
+TODO:
+
+ - Move get_pos_from_node and get_node_from_pos in PathFinder into Node instead
+   - Have those functions take pixels_per_node() as an argument directyl from WorldMap and remove it from PathFinder
+ - Node.get_rect_on_screem has logic very similar to PathFinder.get_pos_from_node, so I should just call the latter in the former
+ - Consider moving the contents of AIGame.init() to __init__()
+ - Handle key press detection in AIGame using events instead of key.get_pressed()
+ - Move the logic for moving a unit along a predetermined path into the Unit class
+ - Have a more unified way for converting between coordinate systems
+   - There are currently really 3 coordinate systems: screen pixels, map tiles, and pathfinding nodes
+
+pixels_per_node()
+uses:
+ - self.tile_size (obtained from WorldMap)
+ - self.nodes_per_tile (passed in the constructor and used for nothing else)
+is used in:
+ - draw_node
+ - get_node_from_pos
+ - get_pos_from_node
+
+get_node_from_pos:
+ - Only used in PathFinder.__init__ to create the start and end nodes from pixel tuples
+ - Since world_map and nodes_per_tile are passed to __init__, it would be easy to either pass them along there,
+   or perhaps just create the Nodes before passing them in
+
+get_pos_from_node:
+ - Used in AIGame to convert the next Node in the player's path to a screen position
+ - Used in PathFinder.is_traversable to get pixel coordinates from the node to use in collision detection
+   - is_traversable doesn't really have anything to do with PathFinder, so it could easily be moved,
+     probably into WorldMap, and would still take a Node argument, just like now
+
+PathFinder.world_map
+ - Only used in is_traversable and pixels_per_node
+ - Could potentially take it out of PathFinder and, instead of creating PathFinder through WorldMap,
+   create Node instances through WorldMap
+
+Node instance creation:
+ - Only created in PathFinder:
+   - get_node_from_pos (probably move this method into Node anyway)
+   - line_of_sight (could potentially be moved into WorldMap, along with is_traversable)
+   - neighbors (could also potentially go into WorldMap, since it also relies on is_traversable
+                and implicitly depends on knowing the map to work)
+
+Actually, maybe it makes sense to have the functions that convert between Node and pixel pos to go into WorldMap
+
+Commit things first
+
+NEW API:
+
+Converting from node to pixels and back is useful
+A *different* useful operation is converting from pixels to pixels *on-screen*
+ - Call this get_view_pixels()
+
+LATEST:
+
+Make a get_world_pos() for each drawable and a get_screen_pos, either in Renderer or AIGame

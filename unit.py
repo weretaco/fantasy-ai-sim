@@ -1,55 +1,57 @@
 import math
-import pygame
+
+from structure import *
 
 class Unit:
    position: tuple[int, int]
+   radius: int
    color: pygame.Color
    target: tuple[int, int]
    moving: bool
 
    real_pos: tuple[float, float]
 
-   def __init__(self, position: tuple[int, int], color: pygame.Color):
+
+   def __init__(self, position: tuple[int, int], radius: int, color: pygame.Color):
       self.position = position
+      self.radius = radius
       self.color = color
-      self.target = [position[0], position[1]]
+      self.target = position
       self.moving = False
-      self.real_pos = [float(position[0]), float(position[1])]
+      self.real_pos = (float(position[0]), float(position[1]))
 
-   def draw(self, screen: pygame.Surface, focus: tuple[int, int]):
-      center = (screen.get_width() / 2, screen.get_height() / 2)
 
-      pos = (center[0] + self.position[0] - focus[0], center[1] + self.position[1] - focus[1])
-
-      pygame.draw.circle(screen, self.color, pos, 25)
-
-   def setTarget(self, target: tuple[int, int]):
+   def set_target(self, target: tuple[int, int]):
       self.target = target
       self.moving = True
-   
-   def move(self, timeElapsed: int):
+
+
+   # if pathfinding was used for this unit, don't bother checking collisions here
+   def move(self, time_elapsed: int, structures: list[Structure], pathfinding_used: bool = False):
       if not self.moving:
          return
 
       speed: float = 200.0
-      dist: float = float(float(timeElapsed) * float(speed)) / float(1000.0)
+      dist: float = time_elapsed * speed / 1000.0
 
-      real_target = [float(self.target[0]), float(self.target[1])]
+      real_target = (float(self.target[0]), float(self.target[1]))
 
-      remainingDist = math.hypot(real_target[0] - self.real_pos[0], real_target[1] - self.real_pos[1])
+      remaining_dist: float = math.hypot(real_target[0] - self.real_pos[0], real_target[1] - self.real_pos[1])
 
-      print(f"Elapsed time: {timeElapsed}")
-      print(f"Dist: {dist}, Remaining Dist: {remainingDist}")
-
-      if remainingDist <= dist:
+      if remaining_dist <= dist:
          self.real_pos = real_target
          self.moving = False
       else:
-         self.real_pos = (self.real_pos[0] + ((real_target[0] - self.real_pos[0]) / remainingDist * dist),
-                          self.real_pos[1] + ((real_target[1] - self.real_pos[1]) / remainingDist * dist))
+         self.real_pos = (self.real_pos[0] + ((real_target[0] - self.real_pos[0]) / remaining_dist * dist),
+                          self.real_pos[1] + ((real_target[1] - self.real_pos[1]) / remaining_dist * dist))
 
-      print(f"real pos: {self.real_pos}")
+      prev_pos = self.position
 
       self.position = (int(self.real_pos[0]), int(self.real_pos[1]))
 
-      print(f"final pos: {self.position}")
+      if not pathfinding_used:
+         for s in structures:
+            if s.collides(self.position, self.radius):
+               self.position = prev_pos
+               self.real_pos = (float(prev_pos[0]), float(prev_pos[1]))
+               break
